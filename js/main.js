@@ -1,6 +1,6 @@
 import { nota, hz, Rastreador, Segmentador, mediana, centsOct, quiebres, analizarArchivo, HOP_S } from './pitch.js';
 
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const d1 = x => (Math.round(x * 10) / 10).toFixed(1).replace('.', ',');
 const firm = x => (x > 0 ? '+' : x < 0 ? '−' : '±') + Math.abs(Math.round(x));
@@ -74,18 +74,40 @@ function hoy() {
 // ---------- Audio de salida (teclado y patrones) ----------
 let AC, master, osc = [], tms = [];
 function audio() {
-  if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); master = AC.createGain(); master.gain.value = 0.22; master.connect(AC.destination); }
+  if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); master = AC.createGain(); master.gain.value = 0.5; master.connect(AC.destination); cargarPiano(); }
   if (AC.state === 'suspended') AC.resume();
   return AC;
 }
+// Piano: muestras del Salamander Grand Piano V3 (Yamaha C5, Alexander Holm, CC-BY 3.0), una cada tercera menor.
+const MUESTRAS = { 36: 'C2', 39: 'Ds2', 42: 'Fs2', 45: 'A2', 48: 'C3', 51: 'Ds3', 54: 'Fs3', 57: 'A3', 60: 'C4', 63: 'Ds4', 66: 'Fs4', 69: 'A4', 72: 'C5', 75: 'Ds5', 78: 'Fs5', 81: 'A5', 84: 'C6' };
+const BUF = {}; let pianoBus = null, pianoCarga = null;
+function cargarPiano() {
+  if (pianoCarga) return pianoCarga;
+  const a = audio();
+  pianoBus = a.createGain(); pianoBus.gain.value = 1.8; pianoBus.connect(a.destination);
+  pianoCarga = Promise.all(Object.entries(MUESTRAS).map(([m, n]) => fetch('piano/' + n + '.mp3').then(r => r.arrayBuffer())
+    .then(b => new Promise((ok, ko) => { const p = a.decodeAudioData(b, ok, ko); if (p && p.then) p.then(ok, ko); }))
+    .then(ab => { BUF[m] = ab; }).catch(() => { })));
+  return pianoCarga;
+}
 function tono(m, t0, d, glide) {
-  const a = audio(), g = a.createGain();
-  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(1, t0 + 0.025); g.gain.setValueAtTime(1, t0 + Math.max(0.04, d - 0.09)); g.gain.linearRampToValueAtTime(0, t0 + d); g.connect(master);
-  const o1 = a.createOscillator(), o2 = a.createOscillator(), g2 = a.createGain(); o1.type = 'triangle'; o2.type = 'sine'; g2.gain.value = 0.22;
-  o1.frequency.setValueAtTime(hz(m), t0); o2.frequency.setValueAtTime(hz(m) * 2, t0);
-  (glide || []).forEach(([mm, tt]) => { o1.frequency.linearRampToValueAtTime(hz(mm), t0 + tt); o2.frequency.linearRampToValueAtTime(hz(mm) * 2, t0 + tt); });
-  o1.connect(g); o2.connect(g2); g2.connect(g); o1.start(t0); o2.start(t0); o1.stop(t0 + d + 0.03); o2.stop(t0 + d + 0.03); osc.push(o1, o2);
+  const a = audio();
   Mic.silHasta = Math.max(Mic.silHasta, t0 + d + 0.25); // el micrófono ignora lo que suena por el parlante
+  const base = Object.keys(MUESTRAS).map(Number).reduce((p, q) => Math.abs(q - m) < Math.abs(p - m) ? q : p);
+  if (!glide && BUF[base]) {
+    const src = a.createBufferSource(), g = a.createGain();
+    src.buffer = BUF[base]; src.playbackRate.value = 2 ** ((m - base) / 12);
+    g.gain.setValueAtTime(1, t0); g.gain.setValueAtTime(1, t0 + d); g.gain.linearRampToValueAtTime(0, t0 + d + 0.15); // apagador al soltar la tecla
+    src.connect(g); g.connect(pianoBus); src.start(t0); src.stop(t0 + d + 0.2); osc.push(src);
+    return;
+  }
+  // Deslizamientos (modelo de sirena) o piano aún sin cargar: tono suave tipo voz
+  const g = a.createGain(), o = a.createOscillator(), f = a.createBiquadFilter();
+  f.type = 'lowpass'; f.frequency.value = 1200;
+  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.9, t0 + 0.06); g.gain.setValueAtTime(0.9, t0 + Math.max(0.08, d - 0.12)); g.gain.linearRampToValueAtTime(0, t0 + d);
+  o.type = 'sine'; o.frequency.setValueAtTime(hz(m), t0);
+  (glide || []).forEach(([mm, tt]) => o.frequency.linearRampToValueAtTime(hz(mm), t0 + tt));
+  o.connect(f); f.connect(g); g.connect(master); o.start(t0); o.stop(t0 + d + 0.03); osc.push(o);
 }
 function marca(kb, m, t0, d) { const a = audio(), ms = (t0 - a.currentTime) * 1000; tms.push(setTimeout(() => { const k = kb.querySelector(`.k[data-m="${m}"]`); if (k) { k.classList.add('suena'); tms.push(setTimeout(() => k.classList.remove('suena'), d * 1000 - 30)); } }, ms)); }
 function campana() { try { const a = audio(), t = a.currentTime + 0.05; tono(76, t, 0.25); tono(83, t + 0.22, 0.5); } catch (e) { } }
@@ -720,7 +742,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('sw.js').then(reg => {
     reg.addEventListener('updatefound', () => { const nw = reg.installing; nw && nw.addEventListener('statechange', () => { if (nw.state === 'installed' && navigator.serviceWorker.controller) aviso('Hay una versión nueva del Estudio vocal.', 'Actualizar', () => nw.postMessage('activar')); }); });
   }).catch(() => { });
-  let recargando = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (recargando) return; recargando = true; location.reload(); });
+  const habiaControl = !!navigator.serviceWorker.controller; let recargando = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (recargando || !habiaControl) return; recargando = true; location.reload(); });
 }
 $('#version').textContent = 'Versión ' + VERSION + '.';
 
@@ -728,4 +750,5 @@ $('#version').textContent = 'Versión ' + VERSION + '.';
 segs(); setRaiz(BASE[S.voz].cinco); pintarVfe(); pintarMessa(); pintarRango();
 { const h = hechos(), P = pasos(); const i = P.findIndex((_, k) => !h.has(k)); irA(i < 0 ? 0 : i); }
 // Acceso para pruebas automáticas (no envía nada a ningún lado)
-window.EV = { Mic, get st() { return st; }, get sir() { return sir; }, get ms() { return ms; }, get rg() { return rg; }, get H() { return H; }, get ronda() { return ronda; }, hoy, fila, irTab, micOn };
+try { audio(); } catch (e) { } // empieza a cargar el piano en segundo plano
+window.EV = { BUF, analizarArchivo, Mic, get st() { return st; }, get sir() { return sir; }, get ms() { return ms; }, get rg() { return rg; }, get H() { return H; }, get ronda() { return ronda; }, hoy, fila, irTab, micOn };

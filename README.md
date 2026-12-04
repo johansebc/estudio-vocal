@@ -29,6 +29,7 @@ Después de abrirla una vez con internet, funciona sin conexión.
 - Detección de tono: algoritmo YIN (de Cheveigné y Kawahara, *J. Acoust. Soc. Am.* 2002) sobre audio submuestreado a ~22–24 kHz en un AudioWorklet; un cuadro cada 20 ms.
 - Se piden al micrófono sin cancelación de eco, sin supresión de ruido y sin control automático de ganancia, para no deformar el tono ni el volumen. El volumen es relativo (dB respecto al máximo), no está calibrado.
 - Archivos: `index.html`, `app.css`, `js/main.js` (interfaz), `js/pitch.js` (análisis), `js/mic-worklet.js` (captura), `sw.js` (uso sin internet), `manifest.webmanifest`.
+- Piano: muestras del **Salamander Grand Piano V3** (Yamaha C5) de Alexander Holm, licencia [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/), tomadas de [Tone.js audio](https://github.com/Tonejs/audio); recortadas a 5 s y comprimidas en mono (carpeta `piano/`). Una muestra cada tercera menor, de Do2 a Do6, afinada al semitono exacto. El modelo de sirena usa un tono suave porque un piano no puede deslizarse.
 - Fuentes Inter y Fraunces incluidas localmente (licencia SIL Open Font License, en `fonts/`).
 
 Si sientes dolor o ardor, para. Ronquera de más de 2 semanas, dolor o dificultad para tragar: consulta.

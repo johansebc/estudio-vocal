@@ -1,0 +1,5 @@
+Salamander Grand Piano V3 (Yamaha C5)
+Autor: Alexander Holm
+Licencia: Creative Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/)
+Fuente de los MP3: https://github.com/Tonejs/audio/tree/master/salamander
+Cambios: recortadas a 5 s con desvanecimiento final, mono, 44,1 kHz, 64 kbps.
