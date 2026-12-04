@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Estudio vocal</title>
+<meta name="description" content="Práctica diaria de canto con afinador, cronómetro de Stemple, rango, escalas calificadas y messa di voce. Todo se analiza en el teléfono.">
+<meta name="theme-color" content="#7e0f2a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preload" href="fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top"><div class="wrap hrow">
+  <h1>Estudio vocal</h1>
+  <div class="row">
+    <button class="instalar" id="instalar" hidden>Instalar</button>
+    <button class="micbtn" id="micBtn" aria-pressed="false"><span id="micTxt">Micrófono</span><span class="lvl"><i id="micLvl"></i></span></button>
+  </div>
+</div></header>
+
+<main class="wrap">
+
+<!-- RUTINA -->
+<section class="scr" id="s-rutina">
+  <h2>Rutina de hoy</h2>
+  <div class="ctl">
+    <div><span class="lab">Voz</span><div class="seg" id="voz"><button data-v="h">Hombre</button><button data-v="m">Mujer</button></div></div>
+    <div><span class="lab">Nivel</span><div class="seg" id="niv"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button></div></div>
+    <div class="full"><span class="lab">Sesión</span><div class="seg" id="modo"><button data-v="c">Completa</button><button data-v="t">Día de turno (10 min)</button></div></div>
+  </div>
+  <div class="card">
+    <h3>¿Cómo está tu voz hoy?</h3>
+    <div class="ctl">
+      <label><span class="lab">Molestia o ronquera (0 a 10)</span><select id="molestia"><option value="">Elige</option></select></label>
+      <label class="chk" style="align-self:end"><input type="checkbox" id="sinDormir">Turno nocturno sin dormir</label>
+    </div>
+    <div class="sem" id="sem"><span class="luz"></span><p id="semTxt"></p></div>
+  </div>
+  <div class="meta"><span id="titNivel"></span><span id="prog"></span></div>
+  <div class="strip" id="strip" role="list"></div>
+  <div class="card" id="pasoCard">
+    <p class="mut" id="pasoN"></p><h3 id="pasoT"></h3>
+    <div class="reloj" id="reloj">0:00</div>
+    <p class="how" id="pasoH"></p>
+    <div class="row"><button class="btn pri grande" id="go">Iniciar</button><button class="btn" id="sig">Siguiente</button></div>
+    <div class="row" style="margin-top:10px"><button class="btn" id="patBtn" hidden></button><button class="btn" id="herrBtn" hidden></button><a class="btn" id="vid" target="_blank" rel="noopener" hidden>Ver cómo se hace</a></div>
+  </div>
+  <p class="mut" id="nivelDesc" style="margin-top:14px"></p>
+  <ol class="pasos" id="pasos"></ol>
+  <div class="row" style="margin-top:14px"><button class="btn" id="reset">Reiniciar sesión</button></div>
+</section>
+
+<!-- AFINADOR -->
+<section class="scr" id="s-afinador" hidden>
+  <h2>Afinador</h2>
+  <p class="mut peq">Canta y mira tu línea de tono sobre el teclado. Toca una tecla a la izquierda para fijar una nota objetivo.</p>
+  <div class="card">
+    <div class="lectura">
+      <div class="notaG" id="afNota">–</div>
+      <svg class="aguja" viewBox="0 0 300 160" aria-hidden="true">
+        <path d="M30 140 A120 120 0 0 1 270 140" fill="none" stroke="var(--line)" stroke-width="14" stroke-linecap="round"/>
+        <path id="zonaOk" d="" fill="none" stroke="var(--ok)" stroke-width="14" opacity=".55"/>
+        <g id="marcas"></g>
+        <g class="ag" id="ag"><line x1="150" y1="140" x2="150" y2="34" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/><circle cx="150" cy="140" r="8" fill="var(--ink)"/></g>
+      </svg>
+    </div>
+    <div class="stat"><span id="afHz" class="mut">Enciende el micrófono y canta</span><span id="afCents"></span></div>
+  </div>
+  <canvas class="roll" id="roll" aria-label="Línea de tono sobre el teclado"></canvas>
+  <div class="row" style="margin-top:10px"><span id="afObj" class="mut">Sin nota objetivo: se compara con la nota más cercana.</span><button class="btn" id="afQuitar" hidden>Quitar objetivo</button></div>
+  <div class="card">
+    <h3>Toma actual</h3>
+    <div class="tiles"><div class="tile"><b id="afIn">–</b><span>Tiempo dentro de ±25 cents</span></div><div class="tile"><b id="afSeg">0 s</b><span>Tiempo con voz</span></div></div>
+    <div class="row" style="margin-top:12px"><button class="btn pri" id="afGuardar">Guardar toma</button><button class="btn" id="afReset">Empezar de nuevo</button></div>
+    <p class="mut peq" style="margin-top:8px">Con vibrato la oscilación sale del margen en sus picos: en notas largas fíjate sobre todo en el centro de la nota.</p>
+  </div>
+  <details class="card"><summary>Analizar una grabación (archivo)</summary>
+    <p class="mut peq">Para canciones o frases que grabaste con la app de grabadora. El archivo no sale del teléfono.</p>
+    <div class="row" style="margin-top:10px"><label class="file">Elegir audio<input type="file" id="archivo" accept="audio/*"></label><span id="arEstado" class="mut peq"></span></div>
+    <div class="fig"><svg id="arSvg"></svg></div>
+    <div class="tiles"><div class="tile"><b id="arTmf">–</b><span>Voz sostenida más larga</span></div><div class="tile"><b id="arCen">–</b><span>Centro de la nota</span></div><div class="tile"><b id="arIn">–</b><span>Dentro de ±25 cents</span></div><div class="tile"><b id="arDev">–</b><span>Desvío medio</span></div></div>
+    <div class="row" style="margin-top:12px"><button class="btn" id="arGuardar" disabled>Guardar en el historial</button></div>
+  </details>
+</section>
+
+<!-- EJERCICIOS -->
+<section class="scr" id="s-ejercicios" hidden>
+  <h2>Ejercicios con micrófono</h2>
+  <div class="seg" id="subEj" style="margin-top:8px"><button data-v="stemple" aria-pressed="true">Stemple</button><button data-v="sirena">Sirenas</button><button data-v="messa">Messa</button><button data-v="rango">Rango</button></div>
+
+  <div id="p-stemple" class="sub">
+    <div class="card">
+      <p class="mut peq">Protocolo de Stemple: dos veces al día, cada ejercicio dos veces, lo más suave posible y sin aire. Toca el ejercicio: suena la nota, inhala y empieza; el cronómetro arranca y se detiene solo con tu voz.</p>
+      <p style="margin-top:10px"><b>1. Calentamiento</b>, «i» nasal:</p><div class="nbtns" id="vfe1"></div>
+      <p><b>4. Poder</b>, «ol» con labios casi cerrados:</p><div class="nbtns" id="vfe4"></div>
+      <p><b>Meta</b>, siseo «sss» suave y fino:</p><div class="nbtns"><button class="btn" data-ej="sss">«sss»</button></div>
+      <p class="mut peq">Los pasos 2 y 3 (deslizamientos) se revisan en la pestaña Sirenas.</p>
+    </div>
+    <div class="card">
+      <p class="mut" id="stNota">Elige un ejercicio</p>
+      <div class="cron" id="cron">0.0 s</div>
+      <p class="estado" id="stEstado"></p>
+      <p class="mut peq" id="stVivo"></p>
+      <div class="row" style="margin-top:10px"><button class="btn pri" id="stOtra" disabled>Repetir</button><button class="btn" id="stCancel" disabled>Cancelar</button>
+        <label class="chk" style="font-size:14px"><input type="checkbox" id="stManual">Cronómetro manual</label></div>
+      <div class="row" style="margin-top:6px"><label style="display:flex;align-items:center;gap:8px;font-weight:600">Meta (s)<input type="number" id="meta" min="5" max="60" style="width:6em"></label></div>
+      <p class="mut peq" style="margin-top:8px">Tu meta es el mejor de tres «sss». Si el ruido del lugar dispara el cronómetro, usa el modo manual.</p>
+      <div class="int" id="ints"></div>
+    </div>
+  </div>
+
+  <div id="p-sirena" class="sub" hidden>
+    <div class="card">
+      <p class="mut peq">Pasos 2 y 3 de Stemple y sirenas en pajilla: desliza sin quiebres. La app marca los saltos bruscos de tono y los cortes de voz.</p>
+      <div class="row" style="margin-top:10px"><button class="btn pri" data-sir="sube">Grave → agudo</button><button class="btn pri" data-sir="baja">Agudo → grave</button><button class="btn" data-sir="ida">Ida y vuelta</button></div>
+      <div class="row" style="margin-top:8px"><button class="btn" id="sirModelo">Oír un modelo</button><button class="btn" id="sirCancel" disabled>Cancelar</button></div>
+      <p class="estado" id="sirEstado"></p>
+      <div class="fig"><svg id="sirSvg"></svg></div>
+      <div class="ley"><span><i style="background:var(--acc)"></i>tu tono</span><span><i style="background:var(--off);height:10px;width:4px"></i>posible quiebre</span></div>
+      <ul class="lista" id="sirLista"></ul>
+      <p class="mut peq" style="margin-top:8px">El detector es una ayuda: confirma escuchando la grabación. No todo salto es un quiebre de registro, y un cambio de color sin salto de tono no se detecta.</p>
+    </div>
+  </div>
+
+  <div id="p-messa" class="sub" hidden>
+    <div class="card">
+      <p class="mut peq">Suave → medio → suave en una sola nota, sin que cambie la afinación. La gráfica muestra volumen y afinación juntos.</p>
+      <div class="ctl">
+        <div><span class="lab">Nota</span><div class="row" style="flex-wrap:nowrap"><button class="btn" id="msBaja" aria-label="Bajar medio tono">−½</button><b id="msNota" style="font:700 22px Fraunces,serif;min-width:3.6em;text-align:center"></b><button class="btn" id="msSube" aria-label="Subir medio tono">+½</button></div></div>
+        <label><span class="lab">Duración objetivo</span><select id="msDur"><option value="6">6 s</option><option value="8" selected>8 s</option><option value="10">10 s</option><option value="12">12 s</option></select></label>
+      </div>
+      <div class="row" style="margin-top:12px"><button class="btn pri grande" id="msGo">Empezar</button><button class="btn" id="msCancel" disabled>Cancelar</button></div>
+      <p class="estado" id="msEstado"></p>
+      <div class="fig"><svg id="msSvg"></svg></div>
+      <div class="ley"><span><i style="background:var(--acc)"></i>afinación (cents, eje izquierdo)</span><span><i style="background:var(--ok)"></i>volumen relativo (dB, eje derecho)</span></div>
+      <div class="tiles"><div class="tile" id="msT1"><b id="msCen">–</b><span>Centro de la nota (meta ±15 c)</span></div><div class="tile"><b id="msDin">–</b><span>Crecimiento de volumen</span></div><div class="tile"><b id="msDer">–</b><span>Cambio de afinación al crecer</span></div><div class="tile"><b id="msPico">–</b><span>Pico de volumen en</span></div></div>
+      <p class="mut peq" style="margin-top:8px">El volumen es relativo al micrófono del teléfono (no son decibeles calibrados). Mantén la misma distancia al teléfono durante la nota.</p>
+    </div>
+  </div>
+
+  <div id="p-rango" class="sub" hidden>
+    <div class="card">
+      <p class="mut peq">Sostén cada nota medio segundo. Cuenta solo lo que sale sin forzar: si raspa o aprieta, no es parte de tu rango cómodo.</p>
+      <div class="row" style="margin-top:10px"><button class="btn pri grande" id="rgGo">Empezar a medir</button><button class="btn" id="rgReset">Borrar</button></div>
+      <div class="tiles"><div class="tile"><b id="rgAhora">–</b><span>Cantando ahora</span></div><div class="tile"><b id="rgSpan">–</b><span>Extensión</span></div><div class="tile"><b id="rgLo">–</b><span>Nota más grave</span></div><div class="tile"><b id="rgHi">–</b><span>Nota más aguda</span></div></div>
+      <div class="kbw" id="rgKbw"><div class="kb" id="rgKb"></div></div>
+      <div class="row" style="margin-top:12px"><button class="btn" id="rgGuardar" disabled>Guardar rango de hoy</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ESCALAS -->
+<section class="scr" id="s-escalas" hidden>
+  <h2>Escalas</h2>
+  <p class="mut peq">Toca el patrón y canta con él, o usa el modo eco: escuchas, repites y la app califica cada nota.</p>
+  <div class="ctl">
+    <label class="full"><span class="lab">Patrón</span><select id="pat"></select></label>
+    <div><span class="lab">Nota de inicio</span><div class="row" style="flex-wrap:nowrap"><button class="btn" id="bajar" aria-label="Bajar medio tono">−½</button><b id="raiz" style="font:700 22px Fraunces,serif;min-width:3.4em;text-align:center"></b><button class="btn" id="subir" aria-label="Subir medio tono">+½</button></div></div>
+    <label><span class="lab">Repeticiones subiendo</span><select id="reps"><option value="1">1 (solo esta)</option><option value="4">4 semitonos</option><option value="6" selected>6 semitonos</option><option value="8">8 semitonos</option></select></label>
+    <label><span class="lab">Tempo: <span id="bpmv"></span></span><input type="range" id="bpm" min="60" max="160" step="4" value="92"></label>
+    <label><span class="lab">Modo</span><select id="eco"><option value="0">Acompañar</option><option value="1">Eco calificado (micrófono)</option></select></label>
+  </div>
+  <div class="row" style="margin-top:12px"><button class="btn pri grande" id="tocar">Tocar patrón</button><button class="btn" id="parar">Parar</button></div>
+  <p class="estado" id="esEstado"></p>
+  <p class="notas" id="notas"></p>
+  <div class="kbw" id="kbw"><div class="kb" id="kb"></div></div>
+  <div class="card" id="esRes" hidden>
+    <h3>Calificación nota por nota</h3>
+    <p class="mut peq">Verde: dentro de ±25 cents. Ámbar: hasta ±50. Coral: más lejos. El número es tu desvío en cents.</p>
+    <div class="ronda" id="ronda"></div>
+    <p class="stat" id="esResumen"></p>
+  </div>
+</section>
+
+<!-- HISTORIAL -->
+<section class="scr" id="s-historial" hidden>
+  <h2>Historial</h2>
+  <p class="mut peq">Se guarda solo en este teléfono. Exporta una copia de vez en cuando: si borras los datos del navegador, se pierde.</p>
+  <div class="card">
+    <h3 id="hoyTit">Hoy</h3>
+    <div class="campos">
+      <label><span class="lab">Esfuerzo (0 a 10)</span><select id="esfuerzo"><option value="">–</option></select></label>
+      <label><span class="lab">Molestia o ronquera (0 a 10)</span><select id="molestia2"><option value="">–</option></select></label>
+      <label class="full"><span class="lab">Notas</span><input type="text" id="notasHoy" placeholder="Qué sentiste, qué mejorar mañana"></label>
+    </div>
+    <div class="tiles" id="hoyTiles"></div>
+    <div class="row" style="margin-top:14px"><button class="btn pri grande" id="copiarFila">Copiar fila para la bitácora</button></div>
+    <div class="row" style="margin-top:10px"><label style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600">Decimales con<select id="dec" style="width:auto"><option value=",">coma (11,5)</option><option value=".">punto (11.5)</option></select></label></div>
+    <textarea id="filaTxt" rows="3" readonly style="margin-top:10px"></textarea>
+    <p class="mut peq" style="margin-top:6px">En la hoja «Registro diario», toca la celda de Fecha de una fila vacía y pega: cada dato cae en su columna.</p>
+  </div>
+  <div class="card">
+    <h3>Días anteriores</h3>
+    <ul class="lista" id="dias"></ul>
+  </div>
+  <div class="card">
+    <h3>Copia de seguridad</h3>
+    <div class="row" style="margin-top:10px"><button class="btn" id="expJson">Exportar copia (.json)</button><button class="btn" id="expCsv">Exportar tabla (.csv)</button><label class="file">Restaurar copia<input type="file" id="impJson" accept="application/json,.json"></label></div>
+    <div class="row" style="margin-top:10px"><button class="btn" id="borrarTodo">Borrar todo el historial</button></div>
+    <p class="mut peq" id="persist" style="margin-top:8px"></p>
+  </div>
+  <footer>Funciona sin internet. La voz se analiza dentro del teléfono y no se envía a ningún lado. Si sientes dolor o ardor, para. Ronquera de más de 2 semanas, dolor o dificultad para tragar: consulta. <span id="version"></span></footer>
+</section>
+</main>
+
+<nav class="tabs" aria-label="Secciones"><div class="wrap">
+  <button data-tab="rutina" aria-current="page"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>Rutina</button>
+  <button data-tab="afinador"><svg viewBox="0 0 24 24"><path d="M4 18a9 9 0 1 1 16 0"/><path d="M12 18l4-7"/></svg>Afinador</button>
+  <button data-tab="ejercicios"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Ejercicios</button>
+  <button data-tab="escalas"><svg viewBox="0 0 24 24"><path d="M3 20h4v-4h4v-4h4V8h4V4"/></svg>Escalas</button>
+  <button data-tab="historial"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM9 9h6M9 13h6M9 17h3"/></svg>Historial</button>
+</div></nav>
+
+<div class="aviso" id="aviso" hidden><span id="avisoTxt"></span><button id="avisoBtn"></button></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
